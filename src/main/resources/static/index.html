@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>学生管理与AOP日志系统</title>
+<style>body{font-family:Arial,sans-serif;margin:30px;background:#f7f7f7}.box{background:white;padding:18px;margin-bottom:18px;border-radius:8px;box-shadow:0 1px 4px #ddd}input{padding:8px;margin:4px}button{padding:8px 12px;margin:4px;cursor:pointer}table{width:100%;border-collapse:collapse;margin-top:12px;background:white}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#eee}</style></head>
+<body>
+<div class="box"><h2>学生管理</h2><input id="id" type="hidden"><input id="name" placeholder="姓名"><input id="gender" placeholder="性别"><input id="age" type="number" placeholder="年龄"><input id="major" placeholder="专业"><button onclick="saveStudent()">保存</button><button onclick="clearForm()">清空</button><br><input id="keyword" placeholder="按姓名查询"><button onclick="loadStudents()">查询</button></div>
+<div class="box"><h2>学生列表</h2><table><thead><tr><th>ID</th><th>姓名</th><th>性别</th><th>年龄</th><th>专业</th><th>操作</th></tr></thead><tbody id="studentBody"></tbody></table></div>
+<div class="box"><h2>AOP操作日志</h2><button onclick="loadLogs()">刷新日志</button><table><thead><tr><th>ID</th><th>操作</th><th>方法</th><th>状态</th><th>耗时(ms)</th><th>时间</th></tr></thead><tbody id="logBody"></tbody></table></div>
+<script>
+async function loadStudents(){const k=document.getElementById('keyword').value;const r=await fetch('/api/students?name='+encodeURIComponent(k));const d=await r.json();document.getElementById('studentBody').innerHTML=d.map(s=>`<tr><td>${s.id}</td><td>${s.name}</td><td>${s.gender}</td><td>${s.age}</td><td>${s.major}</td><td><button onclick='editStudent(${JSON.stringify(s)})'>编辑</button><button onclick='deleteStudent(${s.id})'>删除</button></td></tr>`).join('');loadLogs()}
+async function saveStudent(){const id=document.getElementById('id').value;const s={name:document.getElementById('name').value,gender:document.getElementById('gender').value,age:Number(document.getElementById('age').value),major:document.getElementById('major').value};await fetch(id?'/api/students/'+id:'/api/students',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)});clearForm();loadStudents()}
+function editStudent(s){document.getElementById('id').value=s.id;document.getElementById('name').value=s.name;document.getElementById('gender').value=s.gender;document.getElementById('age').value=s.age;document.getElementById('major').value=s.major}
+async function deleteStudent(id){await fetch('/api/students/'+id,{method:'DELETE'});loadStudents()}
+function clearForm(){['id','name','gender','age','major'].forEach(x=>document.getElementById(x).value='')}
+async function loadLogs(){const r=await fetch('/api/logs');const d=await r.json();document.getElementById('logBody').innerHTML=d.map(l=>`<tr><td>${l.id}</td><td>${l.operation}</td><td>${l.methodName}</td><td>${l.resultStatus}</td><td>${l.costTime}</td><td>${l.createTime||''}</td></tr>`).join('')}
+loadStudents();
+</script></body></html>
